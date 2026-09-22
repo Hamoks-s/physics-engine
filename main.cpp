@@ -62,15 +62,17 @@ int main() {
 
             
         }
-        for (Circle& circle : circles){
-            BeginDrawing();
+
+        BeginDrawing();
             ClearBackground(RAYWHITE);
+        for (Circle& circle : circles){
+            
             DrawText("Hamoksov Physics Engine", 30, 10, 20, BLACK);
             DrawCircle(circle.x, circle.y, circle.radius, circle.color);
-            EndDrawing();
+            
         }
         
-        
+        EndDrawing();
     }
 
     CloseWindow();
