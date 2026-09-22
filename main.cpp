@@ -25,43 +25,51 @@ int main() {
 
     std::vector<Circle> circles;
 
-    Circle c1 = { MIDDLE_X, 0, 0, 0.01, RADIUS, RED};
+    Circle c1 = { MIDDLE_X, 0, 0, -150, RADIUS, RED};
     circles.push_back(c1);
 
-    Circle c2 = { 50, 0, 0, 1, RADIUS, BLUE};
+    Circle c2 = { 50, 0, 0, 100, RADIUS, BLUE};
     circles.push_back(c2);
     
     float gravity = 500.0f;
     float drag = 0.001f;
-    float bounciness = 1.0f;
+    float bounciness = 0.9f;
 
     while (!WindowShouldClose()) {
-        BeginDrawing();
+        
         for (Circle& circle : circles){
             if (circle.y+RADIUS >= HEIGHT){
+                circle.y = HEIGHT - circle.radius;
                 circle.velocity_y = -circle.velocity_y * bounciness;
                 
             } else {
                 circle.update(gravity, GetFrameTime());
             }
-            if (circle.x+RADIUS > WIDTH || circle.x-RADIUS < 0){
+            if (circle.x+RADIUS > WIDTH){
+                circle.x = WIDTH - circle.radius;
                 circle.velocity_x = -circle.velocity_x * bounciness;
-            } 
+            } else if (circle.x-RADIUS < 0){
+                circle.x = 0 + circle.radius;
+                circle.velocity_x = -circle.velocity_x * bounciness;
+            }
             
 
             circle.y += circle.velocity_y * GetFrameTime();
-            circle.x += circle.velocity_x + GetFrameTime();
+            circle.x += circle.velocity_x * GetFrameTime();
 
             
+
+
+            
+        }
+        for (Circle& circle : circles){
+            BeginDrawing();
             ClearBackground(RAYWHITE);
             DrawText("Hamoksov Physics Engine", 30, 10, 20, BLACK);
             DrawCircle(circle.x, circle.y, circle.radius, circle.color);
-        
-        
+            EndDrawing();
         }
-
         
-        EndDrawing();
         
     }
 
