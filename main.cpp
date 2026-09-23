@@ -49,7 +49,7 @@ int main() {
     
     float gravity = 500.0f;
     float drag = 0.001f;
-    float bounciness = 0.7f;
+    float bounciness = 1.0f;
 
     while (!WindowShouldClose()) {
         
@@ -95,7 +95,7 @@ int main() {
 
                     float vel_along_normal = relative_vel_x * nx + relative_vel_y * ny;
 
-                    float restitution = 0.8f; // how hard do they bounce from eachother 
+                    float restitution = 1.0f; // how hard do they bounce from eachother 
 
                     float j_impulse = -(1 + restitution) * vel_along_normal / 2.0f;
 
