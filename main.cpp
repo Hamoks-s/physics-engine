@@ -2,81 +2,65 @@
 #include <vector>
 #include <complex>
 
-int main() {
-    struct Circle {
-        float x, y;
-        float velocity_y, velocity_x;
-        float radius;
-        Color color;
 
-        void update(float gravity, float dt) {
-            velocity_y += gravity * dt;
-            y += velocity_y * dt;
-        }
+struct Circle {
+    float x, y;
+    float velocity_y, velocity_x;
+    float radius;
+    Color color;
 
-        bool operator==(const Circle& other) const {
-            const float eps = 1e-6f;
-            return std::abs(x - other.x) < eps &&
-                std::abs(y - other.y) < eps &&
-                std::abs(radius - other.radius) < eps;
-        }
-    };
-    
-    int WIDTH = 1920;
-    int HEIGHT = 1080;
-    int RADIUS = 40;
+    void update(float gravity, float dt) {
+        velocity_y += gravity * dt;
+        y += velocity_y * dt;
+    }
 
-    float MIDDLE_X = WIDTH/2;
-    float MIDDLE_Y = HEIGHT/2;
+    bool operator==(const Circle& other) const {
+        const float eps = 1e-6f;
+        return std::abs(x - other.x) < eps &&
+            std::abs(y - other.y) < eps &&
+            std::abs(radius - other.radius) < eps;
+    }
+};
 
-    InitWindow(WIDTH, HEIGHT, "test");
+struct Box {
+    float x, y; // top-left corner
+    float width, height;
+    float velocity_y, velocity_x;
+    Color color;
+};
 
+struct Simulation {
     std::vector<Circle> circles;
+    std::vector<Box> boxes;
+    int width, height;
+    float gravity, bounciness, restitution;
 
-    Circle c1 = { MIDDLE_X, 0, 0, -150, 40, RED};
-    circles.push_back(c1);
-
-    Circle c2 = { 50, 50, 0, 100, 40, BLUE};
-    circles.push_back(c2);
-    Circle c3 = { 500, 80, 0, 120, 40, PURPLE};
-    circles.push_back(c3);
-
-    Circle c4 = { 400, 20, 0, -800, 40, GREEN};
-    circles.push_back(c4);
-
-    Circle c5 = { 600, 100, 0, -220, 40, YELLOW};
-    circles.push_back(c5);
-    
-    float gravity = 500.0f;
-    float drag = 0.001f;
-    float bounciness = 1.0f;
-
-    while (!WindowShouldClose()) {
-        
-        for (Circle& circle : circles){
-            if (circle.y+circle.radius >= HEIGHT){
-                circle.y = HEIGHT - circle.radius;
+    void updateVelocities() {
+        for (Circle& circle : circles) {
+            if (circle.y + circle.radius >= height) {
+                circle.y = height - circle.radius;
                 circle.velocity_y = -circle.velocity_y * bounciness;
-                
-            } else if (circle.y+circle.radius <= 0){
+            } else if (circle.y + circle.radius <= 0) {
                 circle.y = 0 - circle.radius;
                 circle.velocity_y = -circle.velocity_y * bounciness;
             } else {
                 circle.update(gravity, GetFrameTime());
             }
-            if (circle.x+circle.radius > WIDTH){
-                circle.x = WIDTH - circle.radius;
+
+            if (circle.x + circle.radius > width) {
+                circle.x = width - circle.radius;
                 circle.velocity_x = -circle.velocity_x * bounciness;
-            } else if (circle.x-circle.radius < 0){
+            } else if (circle.x - circle.radius < 0) {
                 circle.x = 0 + circle.radius;
                 circle.velocity_x = -circle.velocity_x * bounciness;
             }
-            
 
             circle.y += circle.velocity_y * GetFrameTime();
             circle.x += circle.velocity_x * GetFrameTime();
         }
+    }
 
+    void resolveCollisions() {
         for (size_t i = 0; i < circles.size(); i++) {
             for (size_t j = i + 1; j < circles.size(); j++) {
                 Circle& circle = circles[i];
@@ -95,8 +79,6 @@ int main() {
 
                     float vel_along_normal = relative_vel_x * nx + relative_vel_y * ny;
 
-                    float restitution = 1.0f; // how hard do they bounce from eachother 
-
                     float j_impulse = -(1 + restitution) * vel_along_normal / 2.0f;
 
                     circle.velocity_x += j_impulse * nx;
@@ -112,16 +94,41 @@ int main() {
                 }
             }
         }
+    }
+
+    void draw() {
+        for (Circle& circle : circles) {
+            DrawText("Hamoksov Physics Engine", 30, 10, 20, BLACK);
+            DrawCircle(circle.x, circle.y, circle.radius, circle.color);
+        }
+    }
+};
+
+int main() {
+    InitWindow(1920, 1080, "test");
+
+    Simulation sim;
+    sim.width = 1920;
+    sim.height = 1080;
+    sim.gravity = 500.0f;
+    sim.bounciness = 1.0f;
+    sim.restitution = 1.0f;
+
+    sim.circles.push_back({ 960, 0, 0, 150, 40, RED });
+    sim.circles.push_back({ 50, 150, 0, 1000, 40, BLUE });
+    sim.circles.push_back({ 500, 300, 0, 700, 40, PURPLE });
+    sim.circles.push_back({ 400, 700, 0, 800, 40, GREEN });
+    sim.circles.push_back({ 600, 500, 0, 620, 40, YELLOW });
+
+    sim.boxes.push_back({ 1000, 500, 50, 50, 0, 200, YELLOW });
+
+    while (!WindowShouldClose()) {
+        sim.updateVelocities();
+        sim.resolveCollisions();
 
         BeginDrawing();
             ClearBackground(RAYWHITE);
-        for (Circle& circle : circles){
-            
-            DrawText("Hamoksov Physics Engine", 30, 10, 20, BLACK);
-            DrawCircle(circle.x, circle.y, circle.radius, circle.color);
-            
-        }
-        
+            sim.draw();
         EndDrawing();
     }
 
