@@ -1,6 +1,9 @@
 #include "raylib.h"
 #include <vector>
 #include <complex>
+#include <algorithm>
+#include <iostream>
+using namespace std;
 
 
 struct Circle {
@@ -27,6 +30,11 @@ struct Box {
     float width, height;
     float velocity_y, velocity_x;
     Color color;
+
+    void update(float gravity, float dt) {
+        velocity_y += gravity * dt;
+        y += velocity_y * dt;
+    }
 };
 
 struct Simulation {
@@ -34,6 +42,8 @@ struct Simulation {
     std::vector<Box> boxes;
     int width, height;
     float gravity, bounciness, restitution;
+
+    
 
     void updateVelocities() {
         for (Circle& circle : circles) {
@@ -57,6 +67,29 @@ struct Simulation {
 
             circle.y += circle.velocity_y * GetFrameTime();
             circle.x += circle.velocity_x * GetFrameTime();
+        }
+
+        for (Box& box : boxes) {
+            if (box.y + box.height >= height) {
+                box.y = height - box.height;
+                box.velocity_y = -box.velocity_y * bounciness;
+            } else if (box.y + box.height <= 0) {
+                box.y = 0 - box.height;
+                box.velocity_y = -box.velocity_y * bounciness;
+            } else {
+                box.update(gravity, GetFrameTime());
+            }
+
+            if (box.x + box.width > width) {
+                box.x = width - box.width;
+                box.velocity_x = -box.velocity_x * bounciness;
+            } else if (box.x < 0) {
+                box.x = 0;
+                box.velocity_x = -box.velocity_x * bounciness;
+            }
+
+            box.y += box.velocity_y * GetFrameTime();
+            box.x += box.velocity_x * GetFrameTime();
         }
     }
 
@@ -94,12 +127,35 @@ struct Simulation {
                 }
             }
         }
+
+        for (size_t i = 0; i < boxes.size(); i++) {
+            for (size_t j = i + 1; j < boxes.size(); j++) {
+                Box& box = boxes[i];
+                Box& box2 = boxes[j];
+
+                int isOverlapX = box.x+box.width > box2.x && box.x < box2.x+box2.width;
+                int isOverlapY = box.y+box.height > box2.y && box.y < box2.y+box2.height;
+
+                if (isOverlapX && isOverlapY){
+                    int overlapX = abs(box.x - (box2.x + box.width));
+
+                    if (overlapX > box.width){
+                        int outer = overlapX - box.width;
+                        overlapX = box.width - outer;
+                    }
+                }
+            }
+        }
     }
 
     void draw() {
+        DrawText("Hamoksov Physics Engine", 30, 10, 20, BLACK);
         for (Circle& circle : circles) {
-            DrawText("Hamoksov Physics Engine", 30, 10, 20, BLACK);
             DrawCircle(circle.x, circle.y, circle.radius, circle.color);
+        }
+
+        for (Box& box : boxes) {
+            DrawRectangleRec({ box.x, box.y, box.width, box.height }, box.color);
         }
     }
 };
@@ -120,7 +176,8 @@ int main() {
     sim.circles.push_back({ 400, 700, 0, 800, 40, GREEN });
     sim.circles.push_back({ 600, 500, 0, 620, 40, YELLOW });
 
-    sim.boxes.push_back({ 1000, 500, 50, 50, 0, 200, YELLOW });
+    sim.boxes.push_back({700, 300, 80, 80, 0, 800, RED});
+    sim.boxes.push_back({ 1000, 500, 100, 100, 0, 200, YELLOW });
 
     while (!WindowShouldClose()) {
         sim.updateVelocities();
