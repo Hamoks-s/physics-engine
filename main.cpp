@@ -154,7 +154,7 @@ struct Simulation {
                         box2.velocity_y -= j * ny;
 
                         box.y  -= (overlapY / 2) * ny;
-                        box2.y -= (overlapY / 2) * ny;
+                        box2.y += (overlapY / 2) * ny;
 
                     } else { // horizontal collision (x-axis)
                         float nx = (box.x + box.width/2 < box2.x + box2.width/2) ? 1.0f : -1.0f;
