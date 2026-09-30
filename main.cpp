@@ -133,48 +133,88 @@ struct Simulation {
                 Box& box = boxes[i];
                 Box& box2 = boxes[j];
 
-                bool isOverlapX = box.x+box.width > box2.x && box.x < box2.x+box2.width;
-                bool isOverlapY = box.y+box.height > box2.y && box.y < box2.y+box2.height;
+                bool is_overlap_x = box.x+box.width > box2.x && box.x < box2.x+box2.width;
+                bool is_overlap_y = box.y+box.height > box2.y && box.y < box2.y+box2.height;
 
-                if (isOverlapX && isOverlapY){
-                    float overlapX = std::min(box.x + box.width, box2.x + box2.width) - std::max(box.x, box2.x);
-                    float overlapY = std::min(box.y + box.height, box2.y + box2.height) - std::max(box.y, box2.y);
+                if (is_overlap_x && is_overlap_y){
+                    float overlap_x = std::min(box.x + box.width, box2.x + box2.width) - std::max(box.x, box2.x);
+                    float overlap_y = std::min(box.y + box.height, box2.y + box2.height) - std::max(box.y, box2.y);
 
-                    if (overlapY >= overlapX) { // vertical collision (y-axis)
+                    if (overlap_y <= is_overlap_x) { // vertical collision (y-axis)
                         float nx = 0;
-                        float ny = (box.y + box.height/2 < box2.y + box2.height/2) ? 1.0f : -1.0f;
+                        float ny = (box.y + box.height/2 < box2.y + box2.height/2) ? 1.0f : -1.0f; // we get info if box is on top or down and based on that we go up or down
 
-                        float relVelY = box.velocity_y - box2.velocity_y;
-                        float velAlongNormal = relVelY * ny;
+                        float relative_vel_y = box.velocity_y - box2.velocity_y;
+                        float vel_along_normal = relative_vel_y * ny;
 
 
-                        float j = -(1 + restitution) * velAlongNormal / 2.0f;
+                        float j_impulse = -(1 + restitution) * vel_along_normal / 2.0f;
 
-                        box.velocity_y  += j * ny;
-                        box2.velocity_y -= j * ny;
+                        box.velocity_y  += j_impulse * ny;
+                        box2.velocity_y -= j_impulse * ny;
 
-                        box.y  -= (overlapY / 2) * ny;
-                        box2.y += (overlapY / 2) * ny;
+                        box.y  -= (overlap_y / 2) * ny;
+                        box2.y += (overlap_y / 2) * ny;
 
                     } else { // horizontal collision (x-axis)
                         float nx = (box.x + box.width/2 < box2.x + box2.width/2) ? 1.0f : -1.0f;
                         float ny = 0;
 
-                        float relVelX = box.velocity_x - box2.velocity_x;
-                        float velAlongNormal = relVelX * nx;
+                        float relative_vel_x = box.velocity_x - box2.velocity_x;
+                        float vel_along_normal = relative_vel_x * nx;
 
 
-                        float j = -(1 + restitution) * velAlongNormal / 2.0f;
+                        float j_impulse = -(1 + restitution) * vel_along_normal / 2.0f;
 
-                        box.velocity_x  += j * nx;
-                        box2.velocity_x -= j * nx;
+                        box.velocity_x  += j_impulse * nx;
+                        box2.velocity_x -= j_impulse * nx;
 
-                        box.x  -= (overlapX / 2) * nx;
-                        box2.x += (overlapX / 2) * nx;
+                        box.x  -= (is_overlap_x / 2) * nx;
+                        box2.x += (is_overlap_x / 2) * nx;
                     }
                 }
             }
         }
+
+        
+
+        for (size_t i = 0; i < circles.size(); i++) {
+            for (size_t j = 0; j < boxes.size(); j++) {
+                Circle& circle = circles[i];
+                Box& box = boxes[j];
+                
+                float closestX = std::clamp(circle.x, box.x, box.x + box.width);
+                float closestY = std::clamp(circle.y, box.y, box.y + box.height);
+
+                float dx = circle.x - closestX;
+                float dy = circle.y - closestY;
+                float distance = sqrt(dx*dx + dy*dy);
+
+                if (distance < circle.radius){
+                    float nx = (box.x + box.width/2 < circle.x) ? 1.0f : -1.0f;
+                    float ny = (box.y + box.height/2 < circle.y) ? 1.0f : -1.0f; // we get info if box is on top or down and based on that we go up or down
+
+                    float relative_vel_x = box.velocity_x - circle.velocity_x;
+                    float relative_vel_y = box.velocity_y - circle.velocity_y;
+                    float vel_along_normal = relative_vel_y * ny + relative_vel_x * nx;
+
+
+                    float j_impulse = -(1 + restitution) * vel_along_normal / 2.0f;
+
+                    box.velocity_y  += j_impulse * ny;
+                    circle.velocity_y -= j_impulse * ny;
+                    box.velocity_x  += j_impulse * nx;
+                    circle.velocity_x -= j_impulse * nx;
+
+                    float overlap = circle.radius - distance;
+                    box.x  -= (overlap / 2) * nx;
+                    circle.x += (overlap / 2) * nx;
+                    box.y  -= (overlap / 2) * ny;
+                    circle.y += (overlap / 2) * ny;
+                }
+            }
+        }
+
     }
 
     void draw() {
@@ -190,11 +230,11 @@ struct Simulation {
 };
 
 int main() {
-    InitWindow(1920, 1080, "test");
+    InitWindow(1920, 600, "test");
 
     Simulation sim;
     sim.width = 1920;
-    sim.height = 1080;
+    sim.height = 600;
     sim.gravity = 500.0f;
     sim.bounciness = 0.7f;
     sim.restitution = 0.7f;
@@ -205,7 +245,7 @@ int main() {
     sim.circles.push_back({ 400, 700, 0, 800, 40, GREEN });
     sim.circles.push_back({ 600, 500, 0, 620, 40, YELLOW });
 
-    sim.boxes.push_back({700, 300, 80, 80, 0, 800, RED});
+    sim.boxes.push_back({1000, 200, 80, 80, 0, 200, RED});
     sim.boxes.push_back({ 1000, 300, 100, 100, 0, 200, YELLOW });
 
     while (!WindowShouldClose()) {
