@@ -26,8 +26,9 @@ struct Circle {
 };
 
 struct Box {
-    float x, y; // top-left corner
+    float x, y; // treated as center of square even if drawing needs top-left coords
     float width, height;
+    float rotation;  // in radians
     float velocity_y, velocity_x;
     Color color;
 
@@ -36,6 +37,14 @@ struct Box {
         y += velocity_y * dt;
     }
 };
+
+Vector2 rotatePoint(float x, float y, float angle) {
+    float cosA = cos(angle);
+    float sinA = sin(angle);
+    return { x*cosA - y*sinA, x*sinA + y*cosA };
+}
+
+
 
 struct Simulation {
     std::vector<Circle> circles;
@@ -176,8 +185,6 @@ struct Simulation {
             }
         }
 
-        
-
         for (size_t i = 0; i < circles.size(); i++) {
             for (size_t j = 0; j < boxes.size(); j++) {
                 Circle& circle = circles[i];
@@ -224,13 +231,16 @@ struct Simulation {
         }
 
         for (Box& box : boxes) {
-            DrawRectangleRec({ box.x, box.y, box.width, box.height }, box.color);
+            DrawRectanglePro({ box.x, box.y, box.width, box.height }, { box.width/2, box.height/2 }, box.rotation * RAD2DEG, box.color);
         }
     }
 };
 
 int main() {
     InitWindow(1920, 600, "test");
+    
+    printf("x: %.2f, y: %.2f\n", rotatePoint(500, 500, 45).x, rotatePoint(500, 500, ).y);
+
 
     Simulation sim;
     sim.width = 1920;
@@ -245,8 +255,8 @@ int main() {
     sim.circles.push_back({ 400, 700, 0, 800, 40, GREEN });
     sim.circles.push_back({ 600, 500, 0, 620, 40, YELLOW });
 
-    sim.boxes.push_back({1000, 200, 80, 80, 0, 200, RED});
-    sim.boxes.push_back({ 1000, 300, 100, 100, 0, 200, YELLOW });
+    sim.boxes.push_back({1000, 200, 80, 80, 0, 0, 200, RED});
+    sim.boxes.push_back({ 1000, 300, 100, 100, 0, 0, 200, YELLOW });
 
     while (!WindowShouldClose()) {
         sim.updateVelocities();
