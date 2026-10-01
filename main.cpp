@@ -140,7 +140,7 @@ struct Simulation {
                     float overlap_x = std::min(box.x + box.width, box2.x + box2.width) - std::max(box.x, box2.x);
                     float overlap_y = std::min(box.y + box.height, box2.y + box2.height) - std::max(box.y, box2.y);
 
-                    if (overlap_y <= is_overlap_x) { // vertical collision (y-axis)
+                    if (overlap_y <= overlap_x) { // vertical collision (y-axis)
                         float nx = 0;
                         float ny = (box.y + box.height/2 < box2.y + box2.height/2) ? 1.0f : -1.0f; // we get info if box is on top or down and based on that we go up or down
 
@@ -169,8 +169,8 @@ struct Simulation {
                         box.velocity_x  += j_impulse * nx;
                         box2.velocity_x -= j_impulse * nx;
 
-                        box.x  -= (is_overlap_x / 2) * nx;
-                        box2.x += (is_overlap_x / 2) * nx;
+                        box.x  -= (overlap_x / 2) * nx;
+                        box2.x += (overlap_x / 2) * nx;
                     }
                 }
             }
@@ -191,8 +191,8 @@ struct Simulation {
                 float distance = sqrt(dx*dx + dy*dy);
 
                 if (distance < circle.radius){
-                    float nx = (box.x + box.width/2 < circle.x) ? 1.0f : -1.0f;
-                    float ny = (box.y + box.height/2 < circle.y) ? 1.0f : -1.0f; // we get info if box is on top or down and based on that we go up or down
+                    float nx = dx / distance;
+                    float ny = dy / distance;
 
                     float relative_vel_x = box.velocity_x - circle.velocity_x;
                     float relative_vel_y = box.velocity_y - circle.velocity_y;
