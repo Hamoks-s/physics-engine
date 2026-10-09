@@ -44,6 +44,22 @@ Vector2 rotatePoint(float x, float y, float angle) {
     return { x*cosA - y*sinA, x*sinA + y*cosA };
 }
 
+std::vector<Vector2> getCorners(Box& box) {
+    float hw = box.width / 2;
+    float hh = box.height / 2;
+
+    float localCorners[4][2] = {
+        { -hw, -hh }, { hw, -hh }, { hw, hh }, { -hw, hh }
+    };
+
+    std::vector<Vector2> worldCorners;
+    for (int i = 0; i < 4; i++) {
+        Vector2 rotated = rotatePoint(localCorners[i][0], localCorners[i][1], box.rotation);
+        worldCorners.push_back({ box.x + rotated.x, box.y + rotated.y });
+    }
+    return worldCorners;
+}
+
 
 
 struct Simulation {
@@ -231,15 +247,17 @@ struct Simulation {
         }
 
         for (Box& box : boxes) {
-            DrawRectanglePro({ box.x, box.y, box.width, box.height }, { box.width/2, box.height/2 }, box.rotation * RAD2DEG, box.color);
+            DrawRectangle(box.x, box.y, box.width, box.height, box.color);
         }
+    // DrawRectanglePro({ box.x, box.y, box.width, box.height }, { box.width/2, box.height/2 }, box.rotation * RAD2DEG, box.color);
+
     }
 };
 
 int main() {
     InitWindow(1920, 600, "test");
     
-    printf("x: %.2f, y: %.2f\n", rotatePoint(500, 500, 45).x, rotatePoint(500, 500, ).y);
+    printf("x: %.2f, y: %.2f\n", rotatePoint(500, 500, 0).x, rotatePoint(500, 500, 0).y);
 
 
     Simulation sim;
