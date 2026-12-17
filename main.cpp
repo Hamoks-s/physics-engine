@@ -2,6 +2,8 @@
 #include "raymath.h"
 #include <vector>
 #include <algorithm>
+#include "rlgl.h"
+#include <type_traits>
 #include <iostream>
 
 using namespace std;
@@ -17,6 +19,9 @@ struct Box{
     Vector3 position;
     Vector3 velocity;
     Vector3 size;
+    Vector3 angularVelocity;
+    Quaternion orientation;
+    float mass;
     Color color;
 };
 
@@ -69,8 +74,13 @@ struct Simulation {
             obj.velocity.y += gravity * dt;
 
             obj.position.x += obj.velocity.x * dt;
-            obj.position.y += obj.velocity.y * dt;
+            obj.position.y += obj.velocity.y * dt; 
             obj.position.z += obj.velocity.z * dt;
+
+            if constexpr (std::is_same_v<T, Box>) {
+                obj.orientation = QuaternionFromAxisAngle(Vector3Normalize(obj.angularVelocity), 45.0f * DEG2RAD);
+                obj.angularVelocity = Vector3Subtract(obj.angularVelocity, {1.1f, 1.1f, 1.1f});
+            }
         }
 
         // deletion of objects falling in void to optimize
@@ -201,8 +211,17 @@ struct Simulation {
             DrawSphere(s.position, s.radius, s.color);
         };
         for (const Box& b : boxes) {
-            DrawCube(b.position, b.size.x, b.size.y, b.size.z, b.color);
-        };
+            Vector3 axis;
+            float angle;
+            QuaternionToAxisAngle(b.orientation, &axis, &angle);
+
+            rlPushMatrix();
+                rlTranslatef(b.position.x, b.position.y, b.position.z); // move everything by the box position
+                rlRotatef(angle * RAD2DEG, axis.x, axis.y, axis.z); // move everything rotate around the axis
+                DrawCube({0.0f, 0.0f, 0.0f}, b.size.x, b.size.y, b.size.z, b.color);
+                DrawCubeWires({0.0f, 0.0f, 0.0f}, b.size.x, b.size.y, b.size.z, BLACK);
+            rlPopMatrix();
+        }
         for (const Platform& p : platforms) {
             DrawCube(p.position, p.size.x, p.size.y, p.size.z, p.color);
             DrawCubeWires(p.position, p.size.x, p.size.y, p.size.z, DARKGRAY);
@@ -232,14 +251,6 @@ int main() {
 
     sim.platforms.push_back(platform);
 
-    Sphere sphere1 = {{0.0f, 4.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, 1.0, RED};
-
-    sim.spheres.push_back(sphere1);
-
-    Sphere sphere2 = {{1.5f, 8.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, 1.0, BLUE};
-
-    sim.spheres.push_back(sphere2);
-
     SetTargetFPS(60);
 
     while(!WindowShouldClose()){
@@ -253,7 +264,12 @@ int main() {
         if(IsKeyPressed(KEY_ONE)){
             // spawning it infront of camera 
             Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-            Sphere sphere = {Vector3Add(camera.position, Vector3Scale(forward, distanceOfSpawning)), {0.0f, 0.0f, 0.0f}, 1.0, RED};
+            Sphere sphere = {
+                            .position = Vector3Add(camera.position, Vector3Scale(forward, distanceOfSpawning)),
+                            .velocity = {0.0f, 0.0f, 0.0f},
+                            .radius = 1.0f,
+                            .color = BLUE
+                            };
 
             sim.spheres.push_back(sphere);
         }
@@ -261,9 +277,21 @@ int main() {
         if(IsKeyPressed(KEY_TWO)){
             // spawning it infront of camera 
             Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-            Box box = {Vector3Add(camera.position, Vector3Scale(forward, distanceOfSpawning)), {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}, GREEN};
+            Box box = {
+                        .position = Vector3Add(camera.position, Vector3Scale(forward, distanceOfSpawning)), 
+                        .velocity = {0.0f, 0.0f, 0.0f}, 
+                        .size = {1.0f, 1.0f, 1.0f}, 
+                        .angularVelocity = {0.0f, 0.0f, 0.0f}, 
+                        .orientation = {0.0f, 0.0f, 0.0f, 1.0f}, 
+                        .mass = 1.0f, 
+                        .color = GREEN
+                        };
 
             sim.boxes.push_back(box);
+        }
+
+        if (IsKeyPressed(KEY_Q)){
+            sim.boxes[0].angularVelocity = {100.0f, 0.0f, 0.0f};
         }
 
         BeginDrawing();
